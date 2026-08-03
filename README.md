@@ -16,11 +16,11 @@ final response = await networkService.request<User, User>(
 final label = response.when(
   success: (user) => 'Hello, ${user.name}',
   failure: (error) => switch (error) {
-    NetworkErrorType.unauthorised   => 'Please sign in again',
-    NetworkErrorType.badConnection  => 'Check your connection',
-    NetworkErrorType.noData         => 'Not found',
-    NetworkErrorType.server         => 'Something went wrong on our side',
-    _                               => 'Something went wrong',
+    NetworkErrorType.unauthorised    => 'Please sign in again',
+    NetworkErrorType.connectionError => 'You appear to be offline',
+    NetworkErrorType.receiveTimeout  => 'The server is taking too long',
+    NetworkErrorType.rateLimit       => 'Slow down a moment',
+    _                                => 'Something went wrong',
   },
 );
 ```
@@ -31,12 +31,12 @@ final label = response.when(
 dependencies:
   network:
     git:
-      url: https://github.com/tarek360/flutter_networking.git
-      ref: master
+      url: https://github.com/ismailelmogy/flutter_networking.git
+      ref: v1.1.0
 ```
 
-Consider pinning `ref` to a commit SHA rather than a branch, so a push here can't silently
-change what your CI builds.
+Pin `ref` to a tag rather than a branch, so a push here can't silently change what your CI
+builds.
 
 `package:network` re-exports `package:dio/dio.dart`, so `CancelToken`, `Interceptor`, and
 `RequestOptions` are available from a single import.
@@ -122,7 +122,8 @@ final apiError = response.getDataOnError(fromJson: ApiError.fromJson);
 
 ## Error types
 
-A failure is reported as a `NetworkErrorType` rather than a thrown exception.
+`NetworkErrorType` distinguishes failures that are usually collapsed into one bucket — a DNS
+failure, a slow server, and a dropped upload each need different handling and different copy.
 
 | Value | Cause |
 |---|---|
@@ -130,11 +131,15 @@ A failure is reported as a `NetworkErrorType` rather than a thrown exception.
 | `forbidden` | 403 |
 | `noData` | 404 |
 | `unprocessable` | 422 |
+| `rateLimit` | 429 |
 | `server` | 5xx |
-| `badConnection` | Connect/send/receive timeout, or no route to host |
+| `connectionTimeout` | Connection not established in time |
+| `sendTimeout` | Request body could not be sent in time |
+| `receiveTimeout` | Server took too long to respond |
+| `connectionError` | No route to host — offline, DNS, refused |
 | `parsing` | Body arrived but `fromJson` could not build it |
 | `cancel` | Cancelled via `CancelToken` |
-| `other` | Anything unclassified — including 400 and 429 |
+| `other` | Anything unclassified — including 400 |
 
 ## Access-token refresh
 
@@ -211,9 +216,6 @@ Honest about what isn't fixed yet — contributions welcome:
 - **Logging is not redacted.** `Authorization` and `Cookie` headers and full bodies reach the log
   sink.
 - **`badRequest` is never returned.** The enum declares it, but 400 currently maps to `other`.
-- **`badConnection` is coarse.** A connect timeout, a slow server, a dropped upload, and being
-  offline all collapse into one value, so callers can't pick different retry behaviour or copy.
-  429 has no value at all and falls into `other`.
 - **`endpointVersion` is ignored on the main request path.** It is applied by
   `NetworkRequestMapper` but not by `NetworkService._request`.
 - **`CreateRefreshAccessTokenOptions.statusCodes` is ignored.** The interceptor hardcodes `401`.

@@ -47,7 +47,7 @@ class LoggingInterceptor extends Interceptor {
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) async {
-    if (_httpLoggerFilter == null || _httpLoggerFilter!()) {
+    if (_httpLoggerFilter == null || _httpLoggerFilter()) {
       final message = _prepareLog(response.requestOptions, response);
       if (message != '') {
         _logger.i(message);
@@ -59,7 +59,7 @@ class LoggingInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     final stringBuffer = StringBuffer();
-    if (_httpLoggerFilter == null || _httpLoggerFilter!()) {
+    if (_httpLoggerFilter == null || _httpLoggerFilter()) {
       final message = _prepareLog(err.requestOptions, err.response);
       if (message != '') {
         stringBuffer.write(message);
